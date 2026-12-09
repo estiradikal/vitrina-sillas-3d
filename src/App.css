@@ -120,3 +120,312 @@ body, html, #root {
   from { top: -50px; opacity: 0; }
   to { top: 20px; opacity: 1; }
 }
+
+/* ========================================== */
+/* --- ESTILOS NUEVOS DEL SPRINT 3 --- */
+/* ========================================== */
+
+/* Botón de Especificaciones (Arriba a la derecha) */
+.specs-btn {
+  position: absolute;
+  top: 2rem;
+  right: 2rem;
+  background: transparent;
+  border: 1px solid #fff;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.3s;
+  font-weight: 600;
+}
+.specs-btn:hover { background: rgba(255,255,255,0.2); }
+
+/* Botones de los Hotspots (Puntos azules en la silla) */
+.hotspot-btn {
+  width: 20px;
+  height: 20px;
+  background-color: #00aaff;
+  border: 2px solid white;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(0, 170, 255, 0.8);
+  transition: transform 0.2s;
+  padding: 0;
+}
+.hotspot-btn:hover {
+  transform: scale(1.3);
+  background-color: #0088cc;
+}
+
+/* Panel que se abre al hacer clic en un hotspot */
+.hotspot-panel {
+  position: absolute;
+  top: 20%;
+  right: 5%;
+  background: rgba(20, 20, 20, 0.95);
+  border: 1px solid #444;
+  padding: 20px;
+  border-radius: 12px;
+  width: 300px;
+  z-index: 100;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  color: white;
+}
+.hotspot-panel h3 { margin-bottom: 10px; color: #00aaff; }
+.hotspot-panel p { font-size: 0.95rem; margin-bottom: 0; }
+
+.is-exploded {
+  --part-accent: #67c8ff;
+  --part-surface: #171d25;
+}
+
+.part-inspector {
+  position: absolute;
+  top: max(7rem, 16%);
+  bottom: max(6rem, 12%);
+  left: 5%;
+  width: min(31%, 22rem);
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  color: white;
+}
+
+.part-inspector h1 {
+  font-size: clamp(1.5rem, 2.75vw, 2.5rem);
+  line-height: 1.1;
+  margin: 0;
+}
+
+.part-inspector-hint {
+  margin: 0.65rem 0 1rem;
+  color: #b5bbc4;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.part-list {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.2rem 0.5rem 0.2rem 0.2rem;
+  list-style: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #565d66 transparent;
+  scrollbar-width: thin;
+}
+
+.part-list button {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.7rem;
+  text-align: left;
+  font: inherit;
+  font-size: 0.9rem;
+  color: #d4dae2;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+
+.part-list button:hover {
+  background: var(--part-surface);
+}
+
+.part-list button[aria-pressed='true'] {
+  color: var(--part-accent);
+  background: var(--part-surface);
+  border-color: var(--part-accent);
+  font-weight: 600;
+}
+
+.part-list button:focus-visible {
+  outline: 2px solid var(--part-accent);
+  outline-offset: 1px;
+}
+
+.part-label-anchor {
+  pointer-events: none;
+}
+
+.part-label-marker {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--part-accent);
+  border-radius: 50%;
+  background: var(--part-surface);
+  box-shadow: 0 0 0 3px #0f0f0f99;
+}
+
+.part-label {
+  position: absolute;
+  box-sizing: border-box;
+  width: clamp(10rem, 20vw, 13rem);
+  padding: 0.65rem 0.75rem;
+  background: var(--part-surface);
+  border: 1px solid var(--part-accent);
+  border-radius: 0.55rem;
+  box-shadow: 0 5px 18px #0008;
+  color: white;
+}
+
+.part-label h2 {
+  margin: 0 0 0.3rem;
+  color: var(--part-accent);
+  font-size: 0.87rem;
+}
+
+.part-label p {
+  margin: 0;
+  color: #e1e5ea;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.high-contrast.is-exploded {
+  --part-accent: #ffff00;
+  --part-surface: #000;
+}
+
+.high-contrast .part-list button {
+  color: var(--part-accent);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .is-exploded .logo {
+    top: 1rem;
+    left: 1rem;
+  }
+
+  .is-exploded .specs-btn {
+    top: 0.75rem;
+    right: 1rem;
+  }
+
+  .is-exploded .chair-selector {
+    top: 3.25rem;
+    max-width: calc(100% - 2rem);
+    white-space: nowrap;
+  }
+
+  .is-exploded .canvas-wrapper {
+    top: 6.5rem;
+    bottom: 9.75rem;
+    width: 100%;
+    height: auto;
+  }
+
+  .is-exploded .bottom-menu {
+    bottom: 0.75rem;
+    width: max-content;
+    max-width: calc(100% - 1.5rem);
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 0.4rem;
+    padding: 0.45rem;
+  }
+
+  .part-inspector {
+    top: auto;
+    bottom: 4.6rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+  }
+
+  .part-inspector h1 {
+    font-size: 1rem;
+  }
+
+  .part-inspector-hint {
+    margin: 0.25rem 0;
+    font-size: 0.75rem;
+  }
+
+  .part-list {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .part-list button {
+    background: var(--part-surface);
+    white-space: nowrap;
+    font-size: 0.8rem;
+  }
+
+  .part-label {
+    width: min(13rem, 46vw);
+  }
+}
+
+/* Modal de Especificaciones */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+  background: rgba(0,0,0,0.8);
+  display: flex; justify-content: center; align-items: center;
+  z-index: 1000;
+}
+.modal-content {
+  background: #1a1a1a;
+  padding: 30px;
+  border-radius: 15px;
+  width: 600px;
+  max-width: 90%;
+  position: relative;
+  border: 1px solid #333;
+}
+.modal-content h2 { margin-bottom: 20px; color: white; }
+.specs-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px; color: #ccc;
+}
+.close-btn {
+  position: absolute; top: 10px; right: 15px;
+  background: transparent; border: none; color: white;
+  font-size: 20px; cursor: pointer;
+}
+
+/* --- ALTO CONTRASTE (Accesibilidad) --- */
+.high-contrast .customization-panel,
+.high-contrast .hotspot-panel,
+.high-contrast .modal-content {
+  background: #000000 !important;
+  border: 2px solid #ffff00 !important;
+  color: #ffff00 !important;
+}
+
+.high-contrast .panel-title,
+.high-contrast p,
+.high-contrast h2,
+.high-contrast h3,
+.high-contrast strong,
+.high-contrast .title,
+.high-contrast .category,
+.high-contrast .price {
+  color: #ffff00 !important;
+}
+
+.high-contrast .hotspot-btn {
+  background-color: #ffff00 !important;
+  box-shadow: 0 0 20px rgba(255, 255, 0, 1) !important;
+  border: 2px solid #ffff00 !important;
+}

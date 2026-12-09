@@ -1,14 +1,27 @@
-import { useGLTF } from '@react-three/drei';
-import { useEffect } from 'react';
+import { Html, useBounds, useGLTF } from '@react-three/drei';
+import { createPortal, useFrame, useThree } from '@react-three/fiber';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import {
   DataTexture,
+  MathUtils,
   RepeatWrapping,
   RGBAFormat,
   SRGBColorSpace,
   UnsignedByteType,
+  Vector3,
 } from 'three';
 import { useConfigStore } from '../store/useConfigStore';
+import { PartLabel } from './PartLabel';
+import { CHAIR_PART_DETAILS } from './chairPartDetails';
+import {
+  CAMERA_FIT_DURATION,
+  CHAIR_MODELS,
+  HOTSPOT_MESHES,
+  getFitDistance,
+  prepareChair,
+} from './chairExplosion';
 
+// --- Introducción a Blender ---
 const GAMER_TELA = new Set([
   'Chair_Seat_Cloth_0',
   'Chair_BackRest_Cloth_0',
@@ -23,8 +36,12 @@ const ERGO_TELA = new Set([
 ]);
 
 const ERGO_ESTRUCTURA = new Set([
-  'Ergo_Reposabrazos',
-  'Ergo_Patas',
+  'Ergo_Base',
+  'Ergo_Carcasa_Asiento',
+  'Ergo_Collar_Columna',
+  'Ergo_Placa_Asiento',
+  'Ergo_Soporte_Reposabrazos',
+  'Ergo_Soporte_Respaldo',
 ]);
 
 const TUBOS_METAL_FIJO = new Set([
@@ -47,21 +64,17 @@ const GAMER_ESTRUCTURA_PREFIXES = [
 
 function getPartType(name) {
   if (TUBOS_METAL_FIJO.has(name)) return 'metal-fijo';
-
   if (name === 'Tela' || ERGO_TELA.has(name)) return 'tela';
-
-  if (GAMER_TELA.has(name)) {
-    return 'cuero';
-  }
-
+  if (GAMER_TELA.has(name)) return 'cuero';
   if (
     name === 'Estructura' ||
     ERGO_ESTRUCTURA.has(name) ||
+    name.startsWith('Ergo_Reposabrazos_') ||
+    name.startsWith('Ergo_Rueda_') ||
     GAMER_ESTRUCTURA_PREFIXES.some((prefix) => name.startsWith(prefix))
   ) {
     return 'estructura';
   }
-
   return null;
 }
 
@@ -72,15 +85,7 @@ function cloneMaterial(material) {
 }
 
 function withoutTextureMaps(material) {
-  [
-    'map',
-    'alphaMap',
-    'aoMap',
-    'emissiveMap',
-    'metalnessMap',
-    'normalMap',
-    'roughnessMap',
-  ].forEach((property) => {
+  ['map', 'alphaMap', 'aoMap', 'emissiveMap', 'metalnessMap', 'normalMap', 'roughnessMap'].forEach((property) => {
     if (property in material) material[property] = null;
   });
 }
@@ -93,7 +98,6 @@ let plasticTexture;
 
 function createTexture(size, repeat, pixelColor) {
   const data = new Uint8Array(size * size * 4);
-
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       const offset = (y * size + x) * 4;
@@ -104,14 +108,7 @@ function createTexture(size, repeat, pixelColor) {
       data[offset + 3] = 255;
     }
   }
-
-  const texture = new DataTexture(
-    data,
-    size,
-    size,
-    RGBAFormat,
-    UnsignedByteType,
-  );
+  const texture = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
   texture.colorSpace = SRGBColorSpace;
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
@@ -189,7 +186,6 @@ function applyLeatherMaterial(material, colorTela) {
   material.color.set(colorTela);
   material.metalness = 0.02;
   material.roughness = 0.34;
-
   if ('clearcoat' in material) {
     material.clearcoat = 0.35;
     material.clearcoatRoughness = 0.2;
@@ -206,7 +202,6 @@ function applyMetalMaterial(material) {
 
 function applyStructureMaterial(material, materialPatas) {
   withoutTextureMaps(material);
-
   if (materialPatas === 'Metal') {
     applyMetalMaterial(material);
   } else if (materialPatas === 'Madera') {
@@ -222,47 +217,128 @@ function applyStructureMaterial(material, materialPatas) {
   }
 }
 
-export function Chair({ modelPath, ...props }) {
-  const { scene } = useGLTF(modelPath);
-  const { colorTela, materialPatas } = useConfigStore();
-
-  useEffect(() => {
-    scene.traverse((child) => {
-      if (!child.isMesh && !child.isSkinnedMesh) return;
-
-      const partType = getPartType(child.name);
-      if (!partType) return;
-
-      // Only clone customizable meshes; the rest keep their original materials.
-      if (!child.userData.vitrinaMaterialClone) {
-        child.material = cloneMaterial(child.material);
-        child.userData.vitrinaMaterialClone = true;
-      }
-
-      const materials = Array.isArray(child.material)
-        ? child.material
-        : [child.material];
-
-      materials.forEach((material) => {
-        if (!material) return;
-
-        if (partType === 'metal-fijo') {
-          applyMetalMaterial(material);
-        } else if (partType === 'tela') {
-          applyFabricMaterial(material, colorTela);
-        } else if (partType === 'cuero') {
-          applyLeatherMaterial(material, colorTela);
-        } else {
-          applyStructureMaterial(material, materialPatas);
-        }
-
-        material.needsUpdate = true;
-      });
-    });
-  }, [scene, colorTela, materialPatas]);
-
-  return <primitive object={scene} {...props} />;
+function applyChairMaterial({ material, type }, colorTela, materialPatas) {
+  if (type === 'metal-fijo') {
+    applyMetalMaterial(material);
+  } else if (type === 'tela') {
+    applyFabricMaterial(material, colorTela);
+  } else if (type === 'cuero') {
+    applyLeatherMaterial(material, colorTela);
+  } else {
+    applyStructureMaterial(material, materialPatas);
+  }
+  material.needsUpdate = true;
 }
 
-useGLTF.preload('/models/chair.glb?v=ergo-materials-v7');
-useGLTF.preload('/models/chair-gamer.glb?v=gamer-materials-v9');
+const HOTSPOTS = [
+  CHAIR_PART_DETAILS.ergo.Ergo_Espaldar,
+  { title: 'Asiento Premium', text: 'Espuma viscoelástica de alta densidad.' },
+  { title: 'Base de Acero', text: 'Estructura resistente con ruedas silenciosas.' },
+];
+
+export function Chair({ variant, activePart, onSelectPart, ...props }) {
+  const { scene: source } = useGLTF(CHAIR_MODELS[variant]);
+  const { colorTela, materialPatas, isExploded, setActiveHotspot } = useConfigStore();
+  const { scene, parts, assembledBounds, explodedBounds, configurableMaterials } = useMemo(() => {
+    const chair = prepareChair(source, variant);
+    const materials = [];
+    for (const { mesh } of chair.parts.values()) {
+      const type = getPartType(mesh.name);
+      if (!type) continue;
+      mesh.material = cloneMaterial(mesh.material);
+      const partMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const material of partMaterials) materials.push({ material, type });
+    }
+    return { ...chair, configurableMaterials: materials };
+  }, [source, variant]);
+  const groupRef = useRef();
+  const progress = useRef(0);
+  const bounds = useBounds();
+  const camera = useThree((state) => state.camera);
+  const controls = useThree((state) => state.controls);
+  const size = useThree((state) => state.size);
+  const selected = parts.get(activePart);
+
+  useEffect(() => {
+    for (const material of configurableMaterials) {
+      applyChairMaterial(material, colorTela, materialPatas);
+    }
+  }, [configurableMaterials, colorTela, materialPatas]);
+
+  useEffect(() => {
+    progress.current = 0;
+    return () => {
+      for (const { material } of configurableMaterials) material.dispose();
+    };
+  }, [configurableMaterials]);
+
+  useEffect(() => {
+    if (!controls || !size.width || !size.height) return;
+
+    const group = groupRef.current;
+    group.updateWorldMatrix(true, false);
+    const box = (isExploded ? explodedBounds : assembledBounds).clone().applyMatrix4(group.matrixWorld);
+    const center = box.getCenter(new Vector3());
+    const direction = camera.getWorldDirection(new Vector3()).negate();
+    const distance = Math.max(controls.minDistance, getFitDistance(box, camera, direction));
+
+    bounds
+      .refresh(box)
+      .clip()
+      .moveTo(center.clone().addScaledVector(direction, distance))
+      .lookAt({ target: center });
+
+    const timer = setTimeout(() => { controls.maxDistance = distance; }, CAMERA_FIT_DURATION * 1000);
+    return () => clearTimeout(timer);
+  }, [assembledBounds, explodedBounds, bounds, camera, controls, size, isExploded]);
+
+  useFrame((_, delta) => {
+    const target = isExploded ? 1 : 0;
+    if (progress.current === target) return;
+
+    const next = MathUtils.damp(progress.current, target, 9, delta);
+    progress.current = Math.abs(target - next) < 0.001 ? target : next;
+    for (const { mesh, assembled, exploded } of parts.values()) {
+      mesh.position.lerpVectors(assembled, exploded, progress.current);
+    }
+  });
+
+  function selectMeshPart(event) {
+    const name = event.object.name;
+    if (event.delta > 5 || !parts.has(name)) return;
+    event.stopPropagation();
+    onSelectPart(name);
+  }
+
+  return (
+    <group ref={groupRef} {...props}>
+      <primitive object={scene} onClick={isExploded ? selectMeshPart : undefined} />
+
+      {isExploded && selected && createPortal(
+        <PartLabel part={selected} details={CHAIR_PART_DETAILS[variant][activePart]} />,
+        selected.mesh,
+      )}
+
+      {!isExploded && HOTSPOTS.map((hotspot, index) => {
+        const { mesh, anchor } = parts.get(HOTSPOT_MESHES[variant][index]);
+        return (
+          <Fragment key={hotspot.title}>
+            {createPortal(
+              <Html position={anchor} center>
+                <button
+                  className="hotspot-btn"
+                  aria-label={hotspot.title}
+                  onClick={() => setActiveHotspot(hotspot)}
+                />
+              </Html>,
+              mesh,
+            )}
+          </Fragment>
+        );
+      })}
+    </group>
+  );
+}
+
+useGLTF.preload(CHAIR_MODELS.ergo);
+useGLTF.preload(CHAIR_MODELS.gamer);
