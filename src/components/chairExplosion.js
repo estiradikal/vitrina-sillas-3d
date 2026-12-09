@@ -5,7 +5,10 @@ export const CHAIR_MODELS = {
   gamer: '/models/chair-gamer.glb?v=gamer-materials-v9',
 };
 
-export const CAMERA_FIT_DURATION = 0.7;
+const COLUMN_MESHES = {
+  ergo: 'Ergo_Tubo_Soporte',
+  gamer: 'Chair_Pedestal_Aluminium_0',
+};
 
 // Desplazamientos en los ejes de cada silla, antes de girarla para presentarla.
 const EXPLODED_OFFSETS = {
@@ -65,6 +68,7 @@ export function prepareChair(source, variant) {
   const scene = source.clone();
   const assembledBounds = new Box3();
   const explodedBounds = new Box3();
+  const orbitPivot = new Vector3();
   const parts = new Map();
   scene.updateMatrixWorld(true);
 
@@ -80,6 +84,7 @@ export function prepareChair(source, variant) {
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
     assembledBounds.union(box);
+    if (mesh.name === COLUMN_MESHES[variant]) box.getCenter(orbitPivot);
 
     const anchor = box.getCenter(new Vector3());
     anchor.z = variant === 'gamer' ? box.min.z : box.max.z;
@@ -87,11 +92,11 @@ export function prepareChair(source, variant) {
     explodedBounds.union(box.translate(offset));
   });
 
-  return { scene, parts, assembledBounds, explodedBounds };
+  orbitPivot.y = (assembledBounds.min.y + assembledBounds.max.y) / 2;
+  return { scene, parts, assembledBounds, explodedBounds, orbitPivot };
 }
 
-export function getFitDistance(box, camera, direction) {
-  const center = box.getCenter(new Vector3());
+export function getFitDistance(box, camera, direction, pivot) {
   const right = new Vector3().crossVectors(camera.up, direction).normalize();
   const up = new Vector3().crossVectors(direction, right);
   const vertical = Math.tan(camera.getEffectiveFOV() * Math.PI / 360);
@@ -102,7 +107,7 @@ export function getFitDistance(box, camera, direction) {
   for (const x of [box.min.x, box.max.x]) {
     for (const y of [box.min.y, box.max.y]) {
       for (const z of [box.min.z, box.max.z]) {
-        corner.set(x, y, z).sub(center);
+        corner.set(x, y, z).sub(pivot);
         const width = Math.abs(corner.dot(right)) / horizontal;
         const height = Math.abs(corner.dot(up)) / vertical;
         distance = Math.max(distance, corner.dot(direction) + 1.2 * Math.max(width, height));

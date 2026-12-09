@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Environment, ContactShadows, Bounds, Center } from '@react-three/drei';
+import { OrbitControls, Environment, ContactShadows, Center } from '@react-three/drei';
 import { Chair } from './components/Chair';
 import { ChairTitle } from './components/ChairTitle';
 import { PartInspector } from './components/PartInspector';
-import { CAMERA_FIT_DURATION } from './components/chairExplosion';
 import { CHAIR_PART_DETAILS } from './components/chairPartDetails';
 import { orbitWithKeyboard } from './components/keyboardOrbit';
 import { CHAIR_COLORS, CHAIR_MATERIALS, makeConfigurationLink } from './store/chairConfiguration';
@@ -12,6 +11,9 @@ import { useConfigStore } from './store/useConfigStore';
 import './App.css';
 
 const ScenePerformance = lazy(() => import('./components/ScenePerformance'));
+const PerformanceReadout = lazy(() => import('./components/ScenePerformance').then(
+  ({ PerformanceReadout }) => ({ default: PerformanceReadout }),
+));
 const TITLES = {
   ergo: 'Diseñada\npara durar.',
   gamer: 'Domina\nel juego.',
@@ -40,6 +42,7 @@ export default function App() {
   const isGamer = variant === 'gamer';
   const partDetails = CHAIR_PART_DETAILS[variant];
   const activePart = selectedPart ?? Object.keys(partDetails)[0];
+  const selectedMaterial = CHAIR_MATERIALS.find(({ value }) => value === materialPatas) ?? CHAIR_MATERIALS[0];
   const measurePerformance = new URLSearchParams(window.location.search).get('perf') === '1';
 
   useEffect(() => {
@@ -209,7 +212,11 @@ export default function App() {
             <div className="specs-grid">
               <div><strong>Dimensiones:</strong><br/>Alto: 112-124 cm<br/>Ancho: 68 cm<br/>Fondo: 66 cm</div>
               <div><strong>Peso máximo:</strong><br/>Soporta hasta 120 kg</div>
-              <div><strong>Materiales:</strong><br/>Malla elastomérica<br/>Aluminio pulido</div>
+              <div>
+                <strong>Materiales:</strong><br/>
+                Malla elastomérica<br/>
+                {selectedMaterial.specification ?? selectedMaterial.label}
+              </div>
               <div><strong>Garantía:</strong><br/>12 años en estructura<br/>5 años en tapizado</div>
             </div>
           </div>
@@ -225,7 +232,7 @@ export default function App() {
       >
         {/* --- Fundamentos de la Web 3D, Escena, Cámara y Renderizador --- */}
         <Canvas
-          camera={{ position: [0, 0, 5], fov: 45 }}
+          camera={{ position: [0, 0, 5], fov: 45, near: 0.01 }}
           dpr={[1, 1.5]}
           frameloop={measurePerformance ? 'always' : 'demand'}
         >
@@ -236,16 +243,15 @@ export default function App() {
           <Environment preset="city" />
 
           {/* --- Geometrías, Materiales Básicos, Modelos 3D, Controles de Cámara --- */}
-          <Bounds key={variant} maxDuration={CAMERA_FIT_DURATION}>
-            <Center>
-              <Chair
-                variant={variant}
-                activePart={isExploded ? activePart : null}
-                onSelectPart={setSelectedPart}
-                rotation={isGamer ? [0, Math.PI, 0] : [0, 0, 0]}
-              />
-            </Center>
-          </Bounds>
+          <Center key={variant}>
+            <Chair
+              variant={variant}
+              controlsRef={orbitControls}
+              activePart={isExploded ? activePart : null}
+              onSelectPart={setSelectedPart}
+              rotation={isGamer ? [0, Math.PI, 0] : [0, 0, 0]}
+            />
+          </Center>
 
           {/* --- Iluminación, Sombras, Helpers y Puesta en Escena --- */}
           <ContactShadows position={[0, -1.5, 0]} opacity={0.7} scale={10} blur={2} far={4} resolution={256} smooth={false} />
@@ -259,6 +265,11 @@ export default function App() {
           )}
         </Canvas>
       </div>
+      {measurePerformance && (
+        <Suspense fallback={null}>
+          <PerformanceReadout />
+        </Suspense>
+      )}
     </div>
   );
 }

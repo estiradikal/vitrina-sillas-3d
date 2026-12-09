@@ -7,7 +7,7 @@ export const CHAIR_COLORS = [
 ];
 
 export const CHAIR_MATERIALS = [
-  { value: 'Metal', label: 'Metal' },
+  { value: 'Metal', label: 'Metal', specification: 'Aluminio pulido' },
   { value: 'Madera', label: 'Madera' },
   { value: 'Plastico', label: 'Plástico' },
 ];

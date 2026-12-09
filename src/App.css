@@ -125,16 +125,20 @@ body, html, #root {
   cursor: pointer;
 }
 
-.scene-perf-layer { pointer-events: none; }
 .scene-perf {
-  position: absolute;
+  position: fixed;
+  z-index: 2;
   top: 5rem;
   right: 1rem;
+  width: 7ch;
   padding: 0.4rem 0.65rem;
   border-radius: 0.35rem;
   background: #101820;
   color: #a6dcff;
   font: 600 0.85rem monospace;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .customization-panel {
@@ -425,7 +429,7 @@ body, html, #root {
 
   .bottom-menu button { min-height: 1.9rem; padding-inline: 0.4rem; }
   .share-panel { bottom: 6rem; }
-  .scene-perf { top: 0.75rem; }
+  .scene-perf { top: 6.5rem; }
 
   .part-inspector {
     top: auto;

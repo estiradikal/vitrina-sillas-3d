@@ -1,4 +1,4 @@
-import { Html, useBounds, useGLTF } from '@react-three/drei';
+import { Html, useGLTF } from '@react-three/drei';
 import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import { Fragment, useEffect, useMemo, useRef } from 'react';
 import {
@@ -14,7 +14,6 @@ import { useConfigStore } from '../store/useConfigStore';
 import { PartLabel } from './PartLabel';
 import { CHAIR_PART_DETAILS } from './chairPartDetails';
 import {
-  CAMERA_FIT_DURATION,
   CHAIR_MODELS,
   HOTSPOT_MESHES,
   getFitDistance,
@@ -236,10 +235,10 @@ const HOTSPOTS = [
   { title: 'Base de Acero', text: 'Estructura resistente con ruedas silenciosas.' },
 ];
 
-export function Chair({ variant, activePart, onSelectPart, ...props }) {
+export function Chair({ variant, controlsRef, activePart, onSelectPart, ...props }) {
   const { scene: source } = useGLTF(CHAIR_MODELS[variant]);
   const { colorTela, materialPatas, isExploded, setActiveHotspot } = useConfigStore();
-  const { scene, parts, assembledBounds, explodedBounds, configurableMaterials } = useMemo(() => {
+  const { scene, parts, assembledBounds, explodedBounds, orbitPivot, configurableMaterials } = useMemo(() => {
     const chair = prepareChair(source, variant);
     const materials = [];
     for (const { mesh } of chair.parts.values()) {
@@ -253,9 +252,9 @@ export function Chair({ variant, activePart, onSelectPart, ...props }) {
   }, [source, variant]);
   const groupRef = useRef();
   const progress = useRef(0);
-  const bounds = useBounds();
+  const fitDistance = useRef(null);
+  const cameraOffset = useRef(new Vector3());
   const camera = useThree((state) => state.camera);
-  const controls = useThree((state) => state.controls);
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const selected = parts.get(activePart);
@@ -277,36 +276,53 @@ export function Chair({ variant, activePart, onSelectPart, ...props }) {
   }, [configurableMaterials]);
 
   useEffect(() => {
+    const controls = controlsRef.current;
     if (!controls || !size.width || !size.height) return;
 
     const group = groupRef.current;
     group.updateWorldMatrix(true, false);
     const box = (isExploded ? explodedBounds : assembledBounds).clone().applyMatrix4(group.matrixWorld);
-    const center = box.getCenter(new Vector3());
-    const direction = camera.getWorldDirection(new Vector3()).negate();
-    const distance = Math.max(controls.minDistance, getFitDistance(box, camera, direction));
+    const pivot = orbitPivot.clone().applyMatrix4(group.matrixWorld);
+    const offset = camera.position.clone().sub(controls.target);
+    const distance = getFitDistance(box, camera, offset.clone().normalize(), pivot);
 
-    bounds
-      .refresh(box)
-      .clip()
-      .moveTo(center.clone().addScaledVector(direction, distance))
-      .lookAt({ target: center });
-
-    const timer = setTimeout(() => { controls.maxDistance = distance; }, CAMERA_FIT_DURATION * 1000);
-    return () => clearTimeout(timer);
-  }, [assembledBounds, explodedBounds, bounds, camera, controls, size, isExploded]);
+    fitDistance.current = Math.max(controls.minDistance, distance);
+    controls.maxDistance = Math.max(offset.length(), fitDistance.current);
+    controls.target.copy(pivot);
+    camera.position.copy(pivot).add(offset);
+    controls.update();
+    invalidate();
+  }, [assembledBounds, explodedBounds, orbitPivot, camera, controlsRef, size, isExploded, invalidate]);
 
   useFrame((state, delta) => {
+    const step = Math.min(delta, 1 / 30);
+    const distance = fitDistance.current;
+    const controls = controlsRef.current;
+    if (distance !== null && controls) {
+      // Ajusta el radio sobre el ángulo actual, incluso si el usuario está girando.
+      const offset = cameraOffset.current.subVectors(camera.position, controls.target);
+      const next = MathUtils.damp(offset.length(), distance, 9, step);
+      if (Math.abs(next - distance) < 0.005) {
+        offset.setLength(distance);
+        controls.maxDistance = distance;
+        fitDistance.current = null;
+      } else {
+        offset.setLength(next);
+        state.invalidate();
+      }
+      camera.position.copy(controls.target).add(offset);
+    }
+
     const target = isExploded ? 1 : 0;
     if (progress.current === target) return;
 
-    const next = MathUtils.damp(progress.current, target, 9, Math.min(delta, 1 / 30));
+    const next = MathUtils.damp(progress.current, target, 9, step);
     progress.current = Math.abs(target - next) < 0.001 ? target : next;
     for (const { mesh, assembled, exploded } of parts.values()) {
       mesh.position.lerpVectors(assembled, exploded, progress.current);
     }
     if (progress.current !== target) state.invalidate();
-  });
+  }, -0.5);
 
   function selectMeshPart(event) {
     const name = event.object.name;
