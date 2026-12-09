@@ -63,6 +63,18 @@ body, html, #root {
 .title { color: white; font-size: 3.5rem; line-height: 1.1; font-weight: 600; margin: 0 0 1rem 0; letter-spacing: -1px; }
 .price { color: #a0a0a0; font-size: 1rem; margin-bottom: 2rem; }
 
+.chair-title { position: relative; }
+.chair-title-canvas {
+  height: clamp(5.5rem, 10.5vw, 8rem);
+  pointer-events: none;
+}
+.chair-title .title:not(.visually-hidden) {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  font-size: clamp(1.5rem, 3.5vw, 3.5rem);
+}
+
 .bottom-menu {
   position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
   display: flex; gap: 10px; background: rgba(30, 30, 30, 0.8); border-radius: 50px;
@@ -73,6 +85,57 @@ body, html, #root {
   background: transparent; color: #a0a0a0; border: none; cursor: pointer; font-size: 0.9rem; font-weight: 600;
 }
 .bottom-menu button:hover { color: white; }
+.bottom-menu .share-button {
+  padding: 0.5rem 0.9rem;
+  border-radius: 2rem;
+  background: #91d7ff;
+  color: #09131b;
+}
+.bottom-menu .share-button:hover { background: #c6ebff; color: #09131b; }
+.high-contrast .bottom-menu .share-button { background: #ffff00; color: #000; }
+
+.app-container :is(button, input, [tabindex]):focus-visible {
+  outline: 2px solid #91d7ff;
+  outline-offset: 3px;
+}
+.app-container .canvas-wrapper:focus-visible { outline-offset: -3px; }
+.high-contrast :is(button, input, [tabindex]):focus-visible { outline-color: #ffff00; }
+
+.share-panel {
+  width: min(30rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  gap: 0.75rem;
+  color: #f7fbff;
+}
+.share-panel input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.55rem;
+  border: 1px solid #91d7ff;
+  border-radius: 0.35rem;
+  background: #101820;
+  color: #fff;
+}
+.share-panel button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.scene-perf-layer { pointer-events: none; }
+.scene-perf {
+  position: absolute;
+  top: 5rem;
+  right: 1rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.35rem;
+  background: #101820;
+  color: #a6dcff;
+  font: 600 0.85rem monospace;
+}
 
 .customization-panel {
   position: absolute;
@@ -311,30 +374,45 @@ body, html, #root {
 }
 
 @media (max-width: 700px) {
-  .is-exploded .logo {
+  .logo {
     top: 1rem;
     left: 1rem;
   }
 
-  .is-exploded .specs-btn {
+  .specs-btn {
     top: 0.75rem;
     right: 1rem;
   }
 
-  .is-exploded .chair-selector {
+  .chair-selector {
     top: 3.25rem;
     max-width: calc(100% - 2rem);
     white-space: nowrap;
   }
 
-  .is-exploded .canvas-wrapper {
+  .product-info {
     top: 6.5rem;
-    bottom: 9.75rem;
+    left: 0.9rem;
+    width: calc(100% - 1.8rem);
+    transform: none;
+  }
+
+  .product-info :is(.category, .price) { margin: 0; }
+  .chair-title-canvas { height: 4.5rem; }
+
+  .canvas-wrapper {
+    top: 13rem;
+    bottom: 5.75rem;
     width: 100%;
     height: auto;
   }
 
-  .is-exploded .bottom-menu {
+  .is-exploded .canvas-wrapper {
+    top: 6.5rem;
+    bottom: 11rem;
+  }
+
+  .bottom-menu {
     bottom: 0.75rem;
     width: max-content;
     max-width: calc(100% - 1.5rem);
@@ -345,9 +423,13 @@ body, html, #root {
     padding: 0.45rem;
   }
 
+  .bottom-menu button { min-height: 1.9rem; padding-inline: 0.4rem; }
+  .share-panel { bottom: 6rem; }
+  .scene-perf { top: 0.75rem; }
+
   .part-inspector {
     top: auto;
-    bottom: 4.6rem;
+    bottom: 6rem;
     left: 0.75rem;
     right: 0.75rem;
     width: auto;

@@ -1,11 +1,16 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { DEFAULT_CHAIR_CONFIGURATION, readSharedConfiguration } from './chairConfiguration.js';
+
+const sharedConfiguration = typeof window === 'undefined'
+  ? null
+  : readSharedConfiguration(window.location.href);
 
 export const useConfigStore = create(
   persist(
     (set) => ({
-      colorTela: '#a0a0a0',
-      materialPatas: 'Metal',
+      ...DEFAULT_CHAIR_CONFIGURATION,
+      ...sharedConfiguration,
       
       isHighContrast: false, // Para el modo alto contraste
       isExploded: false,     // Para la vista explosionada
@@ -13,6 +18,7 @@ export const useConfigStore = create(
       activeHotspot: null,   // Para el panel del hotspot (null o { title, text })
 
       // Acciones existentes
+      setVariant: (variant) => set({ variant }),
       setColorTela: (color) => set({ colorTela: color }),
       setMaterialPatas: (material) => set({ materialPatas: material }),
 
@@ -24,6 +30,7 @@ export const useConfigStore = create(
     }),
     {
       name: 'config-silla-storage',
+      merge: (saved, state) => ({ ...state, ...saved, ...sharedConfiguration }),
     }
   )
 );

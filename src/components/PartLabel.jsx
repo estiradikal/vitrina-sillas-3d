@@ -1,5 +1,6 @@
 import { Html } from '@react-three/drei';
-import { useRef } from 'react';
+import { useThree } from '@react-three/fiber';
+import { useCallback, useRef } from 'react';
 import { MathUtils, Vector3 } from 'three';
 
 const projected = new Vector3();
@@ -8,6 +9,11 @@ const INSET = 8;
 
 export function PartLabel({ part, details }) {
   const labelRef = useRef(null);
+  const invalidate = useThree((state) => state.invalidate);
+  const attachLabel = useCallback((node) => {
+    labelRef.current = node;
+    if (node) invalidate();
+  }, [invalidate]);
   const anchor = part.anchor.clone();
   if (details.anchorHeight !== undefined) {
     const { min, max } = part.mesh.geometry.boundingBox;
@@ -41,7 +47,7 @@ export function PartLabel({ part, details }) {
     <Html position={anchor} calculatePosition={positionLabel} wrapperClass="part-label-anchor" zIndexRange={[8, 1]}>
       <div aria-hidden="true">
         <span className="part-label-marker" />
-        <div className="part-label" ref={labelRef}>
+        <div className="part-label" ref={attachLabel}>
           <h2>{details.title}</h2>
           <p>{details.text}</p>
         </div>

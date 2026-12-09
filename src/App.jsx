@@ -1,21 +1,34 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Environment, ContactShadows, Bounds, Center } from '@react-three/drei';
 import { Chair } from './components/Chair';
+import { ChairTitle } from './components/ChairTitle';
 import { PartInspector } from './components/PartInspector';
 import { CAMERA_FIT_DURATION } from './components/chairExplosion';
 import { CHAIR_PART_DETAILS } from './components/chairPartDetails';
+import { orbitWithKeyboard } from './components/keyboardOrbit';
+import { CHAIR_COLORS, CHAIR_MATERIALS, makeConfigurationLink } from './store/chairConfiguration';
 import { useConfigStore } from './store/useConfigStore';
 import './App.css';
 
+const ScenePerformance = lazy(() => import('./components/ScenePerformance'));
+const TITLES = {
+  ergo: 'Diseñada\npara durar.',
+  gamer: 'Domina\nel juego.',
+};
+
 export default function App() {
-  const [isGamer, setIsGamer] = useState(false);
   const [menuActivo, setMenuActivo] = useState(null); 
-  const [showToast, setShowToast] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [manualLink, setManualLink] = useState(null);
   const [selectedPart, setSelectedPart] = useState(null);
+  const shareButton = useRef(null);
+  const shareInput = useRef(null);
+  const orbitControls = useRef(null);
 
   // Traemos los estados del Sprint 2 y agregamos los del Sprint 3
   const { 
+    variant, setVariant,
     colorTela, setColorTela, 
     materialPatas, setMaterialPatas,
     isHighContrast, toggleHighContrast,
@@ -24,14 +37,26 @@ export default function App() {
     activeHotspot, setActiveHotspot
   } = useConfigStore();
 
-  const variant = isGamer ? 'gamer' : 'ergo';
+  const isGamer = variant === 'gamer';
   const partDetails = CHAIR_PART_DETAILS[variant];
   const activePart = selectedPart ?? Object.keys(partDetails)[0];
-  const coloresDisponibles = ['#a0a0a0', '#2a2a2a', '#1a56db', '#991b1b', '#15803d'];
+  const measurePerformance = new URLSearchParams(window.location.search).get('perf') === '1';
 
-  function selectChair(nextIsGamer) {
-    if (nextIsGamer === isGamer) return;
-    setIsGamer(nextIsGamer);
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timeout);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!manualLink) return;
+    shareInput.current.focus();
+    shareInput.current.select();
+  }, [manualLink]);
+
+  function selectChair(nextVariant) {
+    if (nextVariant === variant) return;
+    setVariant(nextVariant);
     setSelectedPart(null);
   }
 
@@ -41,20 +66,30 @@ export default function App() {
     toggleExploded();
   }
 
-  const handleGuardar = () => {
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 2500);
-  };
+  async function shareConfiguration() {
+    const link = makeConfigurationLink(window.location.href, { variant, colorTela, materialPatas });
+    try {
+      await navigator.clipboard.writeText(link);
+      setManualLink(null);
+      setNotice({ text: 'Enlace copiado al portapapeles' });
+    } catch {
+      setManualLink(link);
+      setNotice({ text: 'El enlace está listo para copiar' });
+    }
+  }
+
+  function closeManualLink() {
+    setManualLink(null);
+    shareButton.current.focus();
+  }
 
   return (
     // Agregamos la clase condicional para el modo alto contraste
     <div className={`app-container ${isHighContrast ? 'high-contrast' : ''} ${isExploded ? 'is-exploded' : ''}`}>
       
-      {showToast && (
-        <div className="toast-message">
-          Configuración guardada
-        </div>
-      )}
+      <div className={notice ? 'toast-message' : undefined} role="status">
+        {notice?.text}
+      </div>
 
       <div className="ui-overlay">
         <div className="logo">VITRINA</div>
@@ -66,10 +101,10 @@ export default function App() {
 
         {/* --- Eventos de Mouse, Teclado y Animaciones --- */}
         <div className="chair-selector">
-          <button className={!isGamer ? 'active' : ''} onClick={() => selectChair(false)}>
+          <button className={!isGamer ? 'active' : ''} aria-pressed={!isGamer} onClick={() => selectChair('ergo')}>
             Silla Ergonómica
           </button>
-          <button className={isGamer ? 'active' : ''} onClick={() => selectChair(true)}>
+          <button className={isGamer ? 'active' : ''} aria-pressed={isGamer} onClick={() => selectChair('gamer')}>
             Silla Gamer
           </button>
         </div>
@@ -79,7 +114,7 @@ export default function App() {
         ) : (
           <div className="product-info">
             <p className="category">{isGamer ? 'AERO ONE - SILLA GAMER' : 'AERO ONE - SILLA ERGONÓMICA'}</p>
-            <h1 className="title">{isGamer ? 'Domina el juego.' : 'Diseñada para durar.'}</h1>
+            <ChairTitle text={TITLES[variant]} highContrast={isHighContrast} />
             <p className="price">{isGamer ? 'Desde $450 USD' : 'Desde $1.290 USD'}</p>
           </div>
         )}
@@ -95,11 +130,12 @@ export default function App() {
           </button>
 
           {/* Botón Alto Contraste */}
-          <button onClick={toggleHighContrast} style={{ color: isHighContrast ? '#ffff00' : undefined }}>
+          <button onClick={toggleHighContrast} aria-pressed={isHighContrast} style={{ color: isHighContrast ? '#ffff00' : undefined }}>
             Alto Contraste
           </button>
 
-          <button onClick={handleGuardar} style={{ color: '#00ff88' }}>Guardar</button>
+          <button onClick={() => setNotice({ text: 'Configuración guardada' })} style={{ color: '#00ff88' }}>Guardar</button>
+          <button className="share-button" ref={shareButton} onClick={shareConfiguration}>Compartir</button>
         </div>
 
         {/* Paneles de color y material (Sprint 2) */}
@@ -107,12 +143,14 @@ export default function App() {
           <div className="customization-panel">
             <p className="panel-title">Selecciona el color de la tela:</p>
             <div className="color-options">
-              {coloresDisponibles.map((color) => (
+              {CHAIR_COLORS.map(({ value, label }) => (
                 <button 
-                  key={color}
-                  onClick={() => setColorTela(color)}
-                  className={`color-btn ${colorTela === color ? 'active' : ''}`}
-                  style={{ backgroundColor: color }}
+                  key={value}
+                  aria-label={label}
+                  aria-pressed={colorTela === value}
+                  onClick={() => setColorTela(value)}
+                  className={`color-btn ${colorTela === value ? 'active' : ''}`}
+                  style={{ backgroundColor: value }}
                 />
               ))}
             </div>
@@ -123,16 +161,32 @@ export default function App() {
           <div className="customization-panel">
             <p className="panel-title">Selecciona el material de las patas:</p>
             <div className="material-options">
-              {['Metal', 'Madera', 'Plastico'].map((mat) => (
+              {CHAIR_MATERIALS.map(({ value, label }) => (
                 <button 
-                  key={mat}
-                  onClick={() => setMaterialPatas(mat)}
-                  className={`material-btn ${materialPatas === mat ? 'active' : ''}`}
+                  key={value}
+                  aria-pressed={materialPatas === value}
+                  onClick={() => setMaterialPatas(value)}
+                  className={`material-btn ${materialPatas === value ? 'active' : ''}`}
                 >
-                  {mat}
+                  {label}
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {manualLink && (
+          <div className="customization-panel share-panel">
+            <label htmlFor="configuration-link">Copia el enlace de tu configuración</label>
+            <input
+              id="configuration-link"
+              ref={shareInput}
+              value={manualLink}
+              readOnly
+              onFocus={(event) => event.currentTarget.select()}
+              onKeyDown={(event) => { if (event.key === 'Escape') closeManualLink(); }}
+            />
+            <button type="button" onClick={closeManualLink}>Cerrar</button>
           </div>
         )}
       </div>
@@ -162,13 +216,23 @@ export default function App() {
         </div>
       )}
 
-      <div className="canvas-wrapper">
+      <div
+        className="canvas-wrapper"
+        tabIndex={0}
+        role="region"
+        aria-label="Visor 3D. Usa las flechas para girar la silla y las teclas más y menos para acercar y alejar."
+        onKeyDown={(event) => orbitWithKeyboard(event, orbitControls.current)}
+      >
         {/* --- Fundamentos de la Web 3D, Escena, Cámara y Renderizador --- */}
-        <Canvas camera={{ position: [0, 0, 5], fov: 45 }} shadows>
+        <Canvas
+          camera={{ position: [0, 0, 5], fov: 45 }}
+          dpr={[1, 1.5]}
+          frameloop={measurePerformance ? 'always' : 'demand'}
+        >
           
           {/* --- Iluminación, Sombras, Helpers y Puesta en Escena --- */}
           <ambientLight intensity={0.5} />
-          <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} castShadow intensity={1.5} />
+          <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={1.5} />
           <Environment preset="city" />
 
           {/* --- Geometrías, Materiales Básicos, Modelos 3D, Controles de Cámara --- */}
@@ -178,17 +242,21 @@ export default function App() {
                 variant={variant}
                 activePart={isExploded ? activePart : null}
                 onSelectPart={setSelectedPart}
-                castShadow
                 rotation={isGamer ? [0, Math.PI, 0] : [0, 0, 0]}
               />
             </Center>
           </Bounds>
 
           {/* --- Iluminación, Sombras, Helpers y Puesta en Escena --- */}
-          <ContactShadows position={[0, -1.5, 0]} opacity={0.7} scale={10} blur={2} far={4} />
+          <ContactShadows position={[0, -1.5, 0]} opacity={0.7} scale={10} blur={2} far={4} resolution={256} smooth={false} />
           
           {/* --- Geometrías, Materiales Básicos, Modelos 3D, Controles de Cámara --- */}
-          <OrbitControls makeDefault enablePan={false} minDistance={1.5} />
+          <OrbitControls ref={orbitControls} makeDefault enablePan={false} minDistance={1.5} />
+          {measurePerformance && (
+            <Suspense fallback={null}>
+              <ScenePerformance />
+            </Suspense>
+          )}
         </Canvas>
       </div>
     </div>

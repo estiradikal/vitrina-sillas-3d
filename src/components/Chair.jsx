@@ -257,13 +257,17 @@ export function Chair({ variant, activePart, onSelectPart, ...props }) {
   const camera = useThree((state) => state.camera);
   const controls = useThree((state) => state.controls);
   const size = useThree((state) => state.size);
+  const invalidate = useThree((state) => state.invalidate);
   const selected = parts.get(activePart);
 
   useEffect(() => {
     for (const material of configurableMaterials) {
       applyChairMaterial(material, colorTela, materialPatas);
     }
-  }, [configurableMaterials, colorTela, materialPatas]);
+    invalidate();
+  }, [configurableMaterials, colorTela, materialPatas, invalidate]);
+
+  useEffect(() => { invalidate(); }, [isExploded, invalidate]);
 
   useEffect(() => {
     progress.current = 0;
@@ -292,15 +296,16 @@ export function Chair({ variant, activePart, onSelectPart, ...props }) {
     return () => clearTimeout(timer);
   }, [assembledBounds, explodedBounds, bounds, camera, controls, size, isExploded]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const target = isExploded ? 1 : 0;
     if (progress.current === target) return;
 
-    const next = MathUtils.damp(progress.current, target, 9, delta);
+    const next = MathUtils.damp(progress.current, target, 9, Math.min(delta, 1 / 30));
     progress.current = Math.abs(target - next) < 0.001 ? target : next;
     for (const { mesh, assembled, exploded } of parts.values()) {
       mesh.position.lerpVectors(assembled, exploded, progress.current);
     }
+    if (progress.current !== target) state.invalidate();
   });
 
   function selectMeshPart(event) {

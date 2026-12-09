@@ -47,8 +47,8 @@ Para garantizar el correcto funcionamiento de la aplicación, se utilizaron las 
 ## Requisitos Previos
 
 Antes de ejecutar este proyecto, asegúrate de tener instalado:
-- Node.js (versión 20.19.0 o superior).
-- npm o yarn/pnpm.
+- Node.js 20.19 o Node.js 22.12 y posteriores, según los requisitos de Vite.
+- npm.
 
 ## Instalación y Ejecución Local
 
@@ -58,3 +58,32 @@ Sigue estos pasos para clonar y ejecutar el proyecto en tu máquina:
     ```bash
     git clone https://github.com/estiradikal/vitrina-sillas-3d.git
     cd vitrina-sillas-3d
+    ```
+
+2. Instala las dependencias del archivo de bloqueo y abre la dirección que indica Vite.
+
+   ```sh
+   npm ci
+   npm run dev
+   ```
+
+## Compartir una silla
+
+Elige la silla, el color del tapizado y el material de la estructura. **Compartir** copia un enlace que restaura esas tres opciones al abrirlo. Si el navegador bloquea el portapapeles, el enlace aparece seleccionado para copiarlo con `Ctrl+C` o `Cmd+C`.
+
+Puedes activar **Compartir** con `Tab` e `Intro`. Enfoca el visor 3D con `Tab` y usa las flechas para girar la silla, o las teclas `+` y `-` para ajustar el zoom.
+
+## Pruebas, diagnóstico y despliegue
+
+```sh
+npm run lint
+npm test
+npx playwright install chromium
+npm run test:e2e
+```
+
+La suite de navegador compila el sitio y verifica el portapapeles, la restauración de las opciones en otra sesión y la copia manual cuando se deniega el permiso. Para usar un navegador instalado, configura `PLAYWRIGHT_CHANNEL` con `chrome` o `msedge`.
+
+Agrega `?perf=1` a la URL para mostrar los FPS con r3f-perf. El diagnóstico sirve para observar la rotación y los cambios entre vista normal y explosionada. El uso habitual renderiza la escena cuando hay cambios.
+
+Vercel compila la rama `main` con `npm run build` y sirve la carpeta `dist`. Consulta los criterios de aceptación, las mediciones y la revisión en [Sprint 4](docs/sprint-4.md).
