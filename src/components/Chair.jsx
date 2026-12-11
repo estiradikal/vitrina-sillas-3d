@@ -12,7 +12,10 @@ import {
 } from 'three';
 import { useConfigStore } from '../store/useConfigStore';
 import { PartLabel } from './PartLabel';
+import { ExplosionAudio } from './ExplosionAudio';
 import { CHAIR_PART_DETAILS } from './chairPartDetails';
+import { createChairFinish, setFabricColor } from './chairFinishMaterials';
+import { settlePartSpring, stepPartSpring } from './explosionPhysics';
 import {
   CHAIR_MODELS,
   HOTSPOT_MESHES,
@@ -216,7 +219,7 @@ function applyStructureMaterial(material, materialPatas) {
   }
 }
 
-function applyChairMaterial({ material, type }, colorTela, materialPatas) {
+function applyChairMaterial(material, type, colorTela, materialPatas) {
   if (type === 'metal-fijo') {
     applyMetalMaterial(material);
   } else if (type === 'tela') {
@@ -229,50 +232,74 @@ function applyChairMaterial({ material, type }, colorTela, materialPatas) {
   material.needsUpdate = true;
 }
 
+function applyChairFinish(part, finishMaterial, acabado, baseName, colorTela, materialPatas) {
+  const { mesh, original, type } = part;
+  const isFabric = type === 'tela' || type === 'cuero';
+  const useFinish = finishMaterial && (acabado === 'matcap' ? mesh.name === baseName : isFabric);
+  mesh.material = useFinish ? finishMaterial : original;
+  if (!useFinish) {
+    const materials = Array.isArray(original) ? original : [original];
+    for (const material of materials) applyChairMaterial(material, type, colorTela, materialPatas);
+  }
+}
+
 const HOTSPOTS = [
   CHAIR_PART_DETAILS.ergo.Ergo_Espaldar,
   { title: 'Asiento Premium', text: 'Espuma viscoelástica de alta densidad.' },
   { title: 'Base de Acero', text: 'Estructura resistente con ruedas silenciosas.' },
 ];
 
-export function Chair({ variant, controlsRef, activePart, onSelectPart, ...props }) {
+const EXPLOSION_EMITTERS = {
+  ergo: 'Ergo_Reposabrazos_Der',
+  gamer: 'Right_Hand_Rest_Plastic_0',
+};
+
+export function Chair({ variant, controlsRef, activePart, onSelectPart, playExplosion, createTslMaterial, ...props }) {
   const { scene: source } = useGLTF(CHAIR_MODELS[variant]);
-  const { colorTela, materialPatas, isExploded, setActiveHotspot } = useConfigStore();
+  const { colorTela, materialPatas, acabado, isExploded, setActiveHotspot } = useConfigStore();
   const { scene, parts, assembledBounds, explodedBounds, orbitPivot, configurableMaterials } = useMemo(() => {
     const chair = prepareChair(source, variant);
     const materials = [];
     for (const { mesh } of chair.parts.values()) {
       const type = getPartType(mesh.name);
       if (!type) continue;
-      mesh.material = cloneMaterial(mesh.material);
-      const partMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      for (const material of partMaterials) materials.push({ material, type });
+      const original = cloneMaterial(mesh.material);
+      mesh.material = original;
+      materials.push({ mesh, original, type });
     }
     return { ...chair, configurableMaterials: materials };
   }, [source, variant]);
+  const finishMaterial = useMemo(
+    () => createChairFinish(acabado, createTslMaterial),
+    [acabado, createTslMaterial],
+  );
   const groupRef = useRef();
-  const progress = useRef(0);
+  const springPose = useRef({ parts: null, settledTarget: null });
   const fitDistance = useRef(null);
   const cameraOffset = useRef(new Vector3());
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const selected = parts.get(activePart);
+  const emitter = parts.get(EXPLOSION_EMITTERS[variant]);
 
   useEffect(() => {
-    for (const material of configurableMaterials) {
-      applyChairMaterial(material, colorTela, materialPatas);
+    setFabricColor(finishMaterial, colorTela);
+    const baseName = HOTSPOT_MESHES[variant][2];
+    for (const part of configurableMaterials) {
+      applyChairFinish(part, finishMaterial, acabado, baseName, colorTela, materialPatas);
     }
     invalidate();
-  }, [configurableMaterials, colorTela, materialPatas, invalidate]);
+  }, [configurableMaterials, finishMaterial, acabado, variant, colorTela, materialPatas, invalidate]);
 
   useEffect(() => { invalidate(); }, [isExploded, invalidate]);
+  useEffect(() => () => finishMaterial?.dispose(), [finishMaterial]);
 
-  useEffect(() => {
-    progress.current = 0;
-    return () => {
-      for (const { material } of configurableMaterials) material.dispose();
-    };
+  useEffect(() => () => {
+    for (const { original } of configurableMaterials) {
+      const materials = Array.isArray(original) ? original : [original];
+      for (const material of materials) material.dispose();
+    }
   }, [configurableMaterials]);
 
   useEffect(() => {
@@ -314,14 +341,32 @@ export function Chair({ variant, controlsRef, activePart, onSelectPart, ...props
     }
 
     const target = isExploded ? 1 : 0;
-    if (progress.current === target) return;
-
-    const next = MathUtils.damp(progress.current, target, 9, step);
-    progress.current = Math.abs(target - next) < 0.001 ? target : next;
-    for (const { mesh, assembled, exploded } of parts.values()) {
-      mesh.position.lerpVectors(assembled, exploded, progress.current);
+    if (springPose.current.parts !== parts) {
+      springPose.current = { parts, settledTarget: target };
+      if (isExploded) {
+        for (const { mesh, assembled, travel, spring } of parts.values()) {
+          settlePartSpring(spring, target);
+          mesh.position.copy(assembled).add(travel);
+        }
+      }
+      return;
     }
-    if (progress.current !== target) state.invalidate();
+    if (springPose.current.settledTarget === target) return;
+
+    let moving = false;
+    const seconds = Math.min(delta, 0.1);
+    for (const { mesh, assembled, travel, spring } of parts.values()) {
+      stepPartSpring(spring, target, seconds);
+      mesh.position.copy(assembled).addScaledVector(travel, spring.position);
+      if (spring.position !== target || spring.velocity !== 0) moving = true;
+    }
+
+    if (moving) {
+      springPose.current.settledTarget = null;
+      state.invalidate();
+    } else {
+      springPose.current.settledTarget = target;
+    }
   }, -0.5);
 
   function selectMeshPart(event) {
@@ -334,6 +379,7 @@ export function Chair({ variant, controlsRef, activePart, onSelectPart, ...props
   return (
     <group ref={groupRef} {...props}>
       <primitive object={scene} onClick={isExploded ? selectMeshPart : undefined} />
+      {emitter && <ExplosionAudio emitter={emitter} playRef={playExplosion} />}
 
       {isExploded && selected && createPortal(
         <PartLabel part={selected} details={CHAIR_PART_DETAILS[variant][activePart]} />,

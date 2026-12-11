@@ -12,11 +12,24 @@ export const CHAIR_MATERIALS = [
   { value: 'Plastico', label: 'Plástico' },
 ];
 
+export const CHAIR_FINISHES = [
+  { value: 'original', label: 'Original' },
+  { value: 'glsl', label: 'Tejido GLSL' },
+  { value: 'tsl', label: 'Tejido TSL' },
+  { value: 'matcap', label: 'MatCap cromado' },
+];
+
 export const DEFAULT_CHAIR_CONFIGURATION = {
   variant: 'ergo',
   colorTela: CHAIR_COLORS[0].value,
   materialPatas: CHAIR_MATERIALS[0].value,
+  acabado: CHAIR_FINISHES[0].value,
 };
+
+function isCustomFinish(value) {
+  return value !== DEFAULT_CHAIR_CONFIGURATION.acabado &&
+    CHAIR_FINISHES.some((finish) => finish.value === value);
+}
 
 export function readSharedConfiguration(address) {
   const { searchParams } = new URL(address);
@@ -32,12 +45,19 @@ export function readSharedConfiguration(address) {
     return null;
   }
 
-  return { variant, colorTela, materialPatas };
+  const acabado = searchParams.get('acabado');
+  return {
+    variant,
+    colorTela,
+    materialPatas,
+    ...(isCustomFinish(acabado) && { acabado }),
+  };
 }
 
-export function makeConfigurationLink(address, { variant, colorTela, materialPatas }) {
+export function makeConfigurationLink(address, { variant, colorTela, materialPatas, acabado }) {
   const url = new URL(address);
   url.search = new URLSearchParams({ modelo: variant, color: colorTela, material: materialPatas }).toString();
+  if (isCustomFinish(acabado)) url.searchParams.set('acabado', acabado);
   url.hash = '';
   return url.href;
 }

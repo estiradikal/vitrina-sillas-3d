@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import {
   CHAIR_COLORS,
+  CHAIR_FINISHES,
   CHAIR_MATERIALS,
   makeConfigurationLink,
   readSharedConfiguration,
@@ -29,6 +30,17 @@ test('ignora los enlaces incompletos o con valores no admitidos', () => {
   assert.equal(readSharedConfiguration(origin + '?modelo=otro&color=%23a0a0a0&material=Metal'), null);
   assert.equal(readSharedConfiguration(origin + '?modelo=ergo&color=rojo&material=Metal'), null);
   assert.equal(readSharedConfiguration(origin + '?modelo=ergo&color=%23a0a0a0&material=Piedra'), null);
+});
+
+test('conserva los acabados compartidos y admite enlaces sin ese parámetro', () => {
+  const config = { variant: 'ergo', colorTela: '#1a56db', materialPatas: 'Metal' };
+  for (const { value: acabado } of CHAIR_FINISHES.slice(1)) {
+    const customized = { ...config, acabado };
+    assert.deepEqual(readSharedConfiguration(makeConfigurationLink('https://vitrina.example/', customized)), customized);
+  }
+  const original = makeConfigurationLink('https://vitrina.example/', { ...config, acabado: 'original' });
+  assert.equal(new URL(original).searchParams.has('acabado'), false);
+  assert.deepEqual(readSharedConfiguration(original + '&acabado=desconocido'), config);
 });
 
 test('la fuente del título 3D tiene un contorno para la eñe', async () => {

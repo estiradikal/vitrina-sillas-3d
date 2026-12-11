@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test tests/unit/chairConfiguration.test.js",
+    "test": "node --test tests/unit/*.test.js",
     "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {

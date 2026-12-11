@@ -21,6 +21,7 @@ export const useConfigStore = create(
       setVariant: (variant) => set({ variant }),
       setColorTela: (color) => set({ colorTela: color }),
       setMaterialPatas: (material) => set({ materialPatas: material }),
+      setAcabado: (acabado) => set({ acabado }),
 
       // NUEVAS ACCIONES
       toggleHighContrast: () => set((state) => ({ isHighContrast: !state.isHighContrast })),
@@ -30,7 +31,11 @@ export const useConfigStore = create(
     }),
     {
       name: 'config-silla-storage',
-      merge: (saved, state) => ({ ...state, ...saved, ...sharedConfiguration }),
+      merge: (saved, state) => ({
+        ...state,
+        ...saved,
+        ...(sharedConfiguration && { ...DEFAULT_CHAIR_CONFIGURATION, ...sharedConfiguration }),
+      }),
     }
   )
 );

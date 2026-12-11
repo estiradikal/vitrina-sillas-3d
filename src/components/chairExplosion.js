@@ -1,4 +1,5 @@
 import { Box3, Matrix3, Vector3 } from 'three';
+import { createPartSpring } from './explosionPhysics.js';
 
 export const CHAIR_MODELS = {
   ergo: '/models/chair.glb?v=ergo-exploded-v1',
@@ -70,6 +71,7 @@ export function prepareChair(source, variant) {
   const explodedBounds = new Box3();
   const orbitPivot = new Vector3();
   const parts = new Map();
+  const size = new Vector3();
   scene.updateMatrixWorld(true);
 
   scene.traverse((mesh) => {
@@ -79,7 +81,7 @@ export function prepareChair(source, variant) {
     const assembled = mesh.position.clone();
     // La jerarquía del GLB gamer incluye escalas y un reposabrazos espejado.
     const parentToLocal = new Matrix3().setFromMatrix4(mesh.parent.matrixWorld).invert();
-    const exploded = offset.clone().applyMatrix3(parentToLocal).add(assembled);
+    const travel = offset.clone().applyMatrix3(parentToLocal);
 
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
@@ -88,9 +90,15 @@ export function prepareChair(source, variant) {
 
     const anchor = box.getCenter(new Vector3());
     anchor.z = variant === 'gamer' ? box.min.z : box.max.z;
-    parts.set(mesh.name, { mesh, assembled, exploded, anchor: mesh.worldToLocal(anchor) });
+    parts.set(mesh.name, { mesh, assembled, travel, anchor: mesh.worldToLocal(anchor), diagonal: box.getSize(size).length() });
     explodedBounds.union(box.translate(offset));
   });
+
+  const chairDiagonal = assembledBounds.getSize(size).length();
+  for (const part of parts.values()) {
+    const mass = 0.65 + 1.3 * part.diagonal / chairDiagonal;
+    part.spring = createPartSpring(mass);
+  }
 
   orbitPivot.y = (assembledBounds.min.y + assembledBounds.max.y) / 2;
   return { scene, parts, assembledBounds, explodedBounds, orbitPivot };

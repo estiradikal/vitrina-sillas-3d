@@ -67,9 +67,25 @@ Sigue estos pasos para clonar y ejecutar el proyecto en tu máquina:
    npm run dev
    ```
 
+## Física de la vista explosionada
+
+Pulsa **Vista Explosionada** para impulsar cada pieza desde su encaje. Un resorte amortiguado guía cada pieza a lo largo de su recorrido y produce un rebote corto antes de estabilizarse. La masa relativa se estima a partir del tamaño de cada pieza en el modelo.
+
+**Vista Normal** cambia el destino de los resortes al encaje original. Si cambias de vista durante el movimiento, cada pieza conserva su velocidad y responde al nuevo destino. La simulación usa la ecuación del resorte amortiguado con el tiempo transcurrido entre fotogramas. [Código de la simulación](src/components/explosionPhysics.js)
+
+Al activar **Vista Explosionada**, se reproduce un estallido corto generado en el navegador. El emisor está anclado al reposabrazos derecho y la cámara actúa como oyente. Con audífonos puedes comparar la dirección del sonido al abrir la silla desde lados opuestos. [Código del audio posicional](src/components/ExplosionAudio.jsx)
+
+## Acabados 3D
+
+Abre **Material** y elige un acabado en cualquiera de las dos sillas.
+
+- **Tejido GLSL** dibuja hilos entrecruzados a partir de las coordenadas UV del tapizado y usa el color elegido. El código del shader está en [chairFinishMaterials.js](src/components/chairFinishMaterials.js).
+- **Tejido TSL** genera la trama y modula su rugosidad con nodos de Three.js. El panel indica si el visor inicializó **WebGPU** o **WebGL 2**. Los nodos y la inicialización están en [TslChairViewer.jsx](src/components/TslChairViewer.jsx).
+- **MatCap cromado** aplica a la base reflejos precalculados en una textura generada por código. Cambia a **Original** para comparar con el material PBR de Metal.
+
 ## Compartir una silla
 
-Elige la silla, el color del tapizado y el material de la estructura. **Compartir** copia un enlace que restaura esas tres opciones al abrirlo. Si el navegador bloquea el portapapeles, el enlace aparece seleccionado para copiarlo con `Ctrl+C` o `Cmd+C`.
+Elige la silla, el color del tapizado, el material de la estructura y el acabado. **Compartir** copia un enlace que restaura esas opciones al abrirlo. Si el navegador bloquea el portapapeles, el enlace aparece seleccionado para copiarlo con `Ctrl+C` o `Cmd+C`.
 
 Puedes activar **Compartir** con `Tab` e `Intro`. Enfoca el visor 3D con `Tab` y usa las flechas para girar la silla, o las teclas `+` y `-` para ajustar el zoom.
 
@@ -84,6 +100,6 @@ npm run test:e2e
 
 La suite de navegador compila el sitio y verifica el portapapeles, la restauración de las opciones en otra sesión y la copia manual cuando se deniega el permiso. Para usar un navegador instalado, configura `PLAYWRIGHT_CHANNEL` con `chrome` o `msedge`.
 
-Agrega `?perf=1` a la URL para mostrar los FPS con r3f-perf. El diagnóstico sirve para observar la rotación y los cambios entre vista normal y explosionada. El uso habitual renderiza la escena cuando hay cambios.
+Agrega `?perf=1` a la URL para mostrar los FPS. El visor usa r3f-perf en los acabados Original, GLSL y MatCap. En Tejido TSL calcula los FPS a partir del tiempo entre fotogramas de la escena. El uso habitual renderiza la escena cuando hay cambios.
 
 Vercel compila la rama `main` con `npm run build` y sirve la carpeta `dist`. Consulta los criterios de aceptación, las mediciones y la revisión en [Sprint 4](docs/sprint-4.md).

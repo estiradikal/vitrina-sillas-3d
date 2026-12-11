@@ -13,6 +13,7 @@ test('Gherkin: comparte una silla personalizada y la restaura en otra sesión', 
     await sender.getByRole('button', { name: 'Azul', exact: true }).click();
     await sender.getByRole('button', { name: 'Material', exact: true }).click();
     await sender.getByRole('button', { name: 'Madera', exact: true }).click();
+    await sender.getByRole('button', { name: 'Tejido GLSL', exact: true }).click();
     await expect(sender.getByRole('button', { name: 'Soporte Lumbar', exact: true })).toBeVisible();
 
     // Cuando pulso Compartir con el teclado, se copia el enlace al portapapeles.
@@ -23,6 +24,7 @@ test('Gherkin: comparte una silla personalizada y la restaura en otra sesión', 
     await expect(sender.getByRole('status').filter({ hasText: 'Enlace copiado al portapapeles' })).toBeVisible();
     const link = await sender.evaluate(() => navigator.clipboard.readText());
     expect(new URL(link).searchParams.get('modelo')).toBe('gamer');
+    expect(new URL(link).searchParams.get('acabado')).toBe('glsl');
     expect(new URL(link).searchParams.has('perf')).toBe(false);
 
     // Al abrir el enlace, la URL prevalece incluso si el navegador ya tenía otra configuración.
@@ -42,6 +44,7 @@ test('Gherkin: comparte una silla personalizada y la restaura en otra sesión', 
     await expect(receiver.getByRole('button', { name: 'Azul', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await receiver.getByRole('button', { name: 'Material', exact: true }).click();
     await expect(receiver.getByRole('button', { name: 'Madera', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(receiver.getByRole('button', { name: 'Tejido GLSL', exact: true })).toHaveAttribute('aria-pressed', 'true');
   } finally {
     await recipient.close();
     await origin.close();

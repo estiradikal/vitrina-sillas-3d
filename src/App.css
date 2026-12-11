@@ -167,6 +167,27 @@ body, html, #root {
 .material-btn:hover { background-color: #444; }
 .material-btn.active { background-color: rgba(255, 107, 0, 0.2); border-color: #ff6b00; color: #ff6b00; }
 
+.finishes-panel {
+  box-sizing: border-box;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.9rem;
+}
+.finishes-panel .panel-title { margin: 0 0 0.6rem; }
+.finishes-panel .material-options { margin-bottom: 0.85rem; }
+.finish-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.renderer-status, .viewer-status {
+  color: #a6dcff;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.renderer-status { margin: 0.75rem 0 0; }
+.high-contrast .finishes-panel .material-btn { background: #000; color: #fff; }
+.high-contrast .finishes-panel .material-btn.active { border-color: #ffff00; color: #ffff00; }
+
 .toast-message {
   position: fixed;
   top: 20px;

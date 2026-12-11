@@ -1,16 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Environment, ContactShadows, Center } from '@react-three/drei';
-import { Chair } from './components/Chair';
+import ChairViewer from './components/ChairViewer';
 import { ChairTitle } from './components/ChairTitle';
 import { PartInspector } from './components/PartInspector';
 import { CHAIR_PART_DETAILS } from './components/chairPartDetails';
 import { orbitWithKeyboard } from './components/keyboardOrbit';
-import { CHAIR_COLORS, CHAIR_MATERIALS, makeConfigurationLink } from './store/chairConfiguration';
+import { CHAIR_COLORS, CHAIR_FINISHES, CHAIR_MATERIALS, makeConfigurationLink } from './store/chairConfiguration';
 import { useConfigStore } from './store/useConfigStore';
 import './App.css';
 
-const ScenePerformance = lazy(() => import('./components/ScenePerformance'));
+const TslChairViewer = lazy(() => import('./components/TslChairViewer'));
 const PerformanceReadout = lazy(() => import('./components/ScenePerformance').then(
   ({ PerformanceReadout }) => ({ default: PerformanceReadout }),
 ));
@@ -24,15 +22,21 @@ export default function App() {
   const [notice, setNotice] = useState(null);
   const [manualLink, setManualLink] = useState(null);
   const [selectedPart, setSelectedPart] = useState(null);
+  const [view, setView] = useState(null);
+  const [tslBackend, setTslBackend] = useState(null);
+  const [tslFailed, setTslFailed] = useState(false);
+  const [tslFps, setTslFps] = useState(null);
   const shareButton = useRef(null);
   const shareInput = useRef(null);
   const orbitControls = useRef(null);
+  const playExplosion = useRef(null);
 
   // Traemos los estados del Sprint 2 y agregamos los del Sprint 3
   const { 
     variant, setVariant,
     colorTela, setColorTela, 
     materialPatas, setMaterialPatas,
+    acabado, setAcabado,
     isHighContrast, toggleHighContrast,
     isExploded, toggleExploded,
     showSpecs, toggleSpecs,
@@ -40,6 +44,7 @@ export default function App() {
   } = useConfigStore();
 
   const isGamer = variant === 'gamer';
+  const isTsl = acabado === 'tsl';
   const partDetails = CHAIR_PART_DETAILS[variant];
   const activePart = selectedPart ?? Object.keys(partDetails)[0];
   const selectedMaterial = CHAIR_MATERIALS.find(({ value }) => value === materialPatas) ?? CHAIR_MATERIALS[0];
@@ -67,10 +72,25 @@ export default function App() {
     setSelectedPart(null);
     setActiveHotspot(null);
     toggleExploded();
+    if (!isExploded) playExplosion.current?.();
+  }
+
+  function selectFinish(next) {
+    if (next === acabado) return;
+    if (isTsl || next === 'tsl') {
+      const controls = orbitControls.current;
+      if (controls) {
+        setView({ position: controls.object.position.toArray(), target: controls.target.toArray() });
+      }
+      setTslBackend(null);
+      setTslFailed(false);
+      setTslFps(null);
+    }
+    setAcabado(next);
   }
 
   async function shareConfiguration() {
-    const link = makeConfigurationLink(window.location.href, { variant, colorTela, materialPatas });
+    const link = makeConfigurationLink(window.location.href, { variant, colorTela, materialPatas, acabado });
     try {
       await navigator.clipboard.writeText(link);
       setManualLink(null);
@@ -85,6 +105,16 @@ export default function App() {
     setManualLink(null);
     shareButton.current.focus();
   }
+
+  const viewerProps = {
+    variant,
+    controlsRef: orbitControls,
+    playExplosion,
+    activePart: isExploded ? activePart : null,
+    onSelectPart: setSelectedPart,
+    view,
+    measurePerformance,
+  };
 
   return (
     // Agregamos la clase condicional para el modo alto contraste
@@ -125,7 +155,7 @@ export default function App() {
         {/* --- Menú inferior con las nuevas opciones --- */}
         <div className="bottom-menu">
           <button onClick={() => setMenuActivo(menuActivo === 'color' ? null : 'color')}>Color</button>
-          <button onClick={() => setMenuActivo(menuActivo === 'material' ? null : 'material')}>Material</button>
+          <button aria-expanded={menuActivo === 'material'} onClick={() => setMenuActivo(menuActivo === 'material' ? null : 'material')}>Material</button>
           
           {/* Botón Vista Explosionada */}
           <button onClick={changeView} style={{ color: isExploded ? '#00ff88' : undefined }}>
@@ -161,7 +191,7 @@ export default function App() {
         )}
 
         {menuActivo === 'material' && (
-          <div className="customization-panel">
+          <div className="customization-panel finishes-panel">
             <p className="panel-title">Selecciona el material de las patas:</p>
             <div className="material-options">
               {CHAIR_MATERIALS.map(({ value, label }) => (
@@ -175,6 +205,24 @@ export default function App() {
                 </button>
               ))}
             </div>
+            <p className="panel-title" id="finish-options-title">Acabado</p>
+            <div className="finish-options" role="group" aria-labelledby="finish-options-title">
+              {CHAIR_FINISHES.map(({ value, label }) => (
+                <button
+                  key={value}
+                  aria-pressed={acabado === value}
+                  onClick={() => selectFinish(value)}
+                  className={`material-btn ${acabado === value ? 'active' : ''}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {isTsl && (
+              <p className="renderer-status" role="status">
+                {tslFailed ? 'Motor de Tejido TSL no disponible' : tslBackend ? `Motor activo · ${tslBackend}` : 'Preparando Tejido TSL…'}
+              </p>
+            )}
           </div>
         )}
 
@@ -230,44 +278,20 @@ export default function App() {
         aria-label="Visor 3D. Usa las flechas para girar la silla y las teclas más y menos para acercar y alejar."
         onKeyDown={(event) => orbitWithKeyboard(event, orbitControls.current)}
       >
-        {/* --- Fundamentos de la Web 3D, Escena, Cámara y Renderizador --- */}
-        <Canvas
-          camera={{ position: [0, 0, 5], fov: 45, near: 0.01 }}
-          dpr={[1, 1.5]}
-          frameloop={measurePerformance ? 'always' : 'demand'}
-        >
-          
-          {/* --- Iluminación, Sombras, Helpers y Puesta en Escena --- */}
-          <ambientLight intensity={0.5} />
-          <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={1.5} />
-          <Environment preset="city" />
-
-          {/* --- Geometrías, Materiales Básicos, Modelos 3D, Controles de Cámara --- */}
-          <Center key={variant}>
-            <Chair
-              variant={variant}
-              controlsRef={orbitControls}
-              activePart={isExploded ? activePart : null}
-              onSelectPart={setSelectedPart}
-              rotation={isGamer ? [0, Math.PI, 0] : [0, 0, 0]}
+        {isTsl ? (
+          <Suspense fallback={<p className="viewer-status">Preparando Tejido TSL…</p>}>
+            <TslChairViewer
+              {...viewerProps}
+              onBackend={setTslBackend}
+              onFailure={() => setTslFailed(true)}
+              onSample={setTslFps}
             />
-          </Center>
-
-          {/* --- Iluminación, Sombras, Helpers y Puesta en Escena --- */}
-          <ContactShadows position={[0, -1.5, 0]} opacity={0.7} scale={10} blur={2} far={4} resolution={256} smooth={false} />
-          
-          {/* --- Geometrías, Materiales Básicos, Modelos 3D, Controles de Cámara --- */}
-          <OrbitControls ref={orbitControls} makeDefault enablePan={false} minDistance={1.5} />
-          {measurePerformance && (
-            <Suspense fallback={null}>
-              <ScenePerformance />
-            </Suspense>
-          )}
-        </Canvas>
+          </Suspense>
+        ) : <ChairViewer {...viewerProps} />}
       </div>
       {measurePerformance && (
         <Suspense fallback={null}>
-          <PerformanceReadout />
+          <PerformanceReadout tslFps={isTsl ? (tslFailed ? null : tslFps) : undefined} />
         </Suspense>
       )}
     </div>

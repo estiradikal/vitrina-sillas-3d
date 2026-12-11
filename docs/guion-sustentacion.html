@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guion de sustentación · Vitrina 3D</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f2ec;
+      --card: #fffefa;
+      --ink: #192322;
+      --muted: #465855;
+      --line: #d9ded7;
+      --night: #142523;
+      --mint: #b8efcd;
+      --note: #e9f3ed;
+      font: 16px/1.65 system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 5rem; }
+    body { margin: 0; background: var(--paper); color: var(--ink); overflow-wrap: break-word; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2 { font-family: Georgia, serif; line-height: 1.12; }
+    h1 { font-size: clamp(2.7rem, 8vw, 5rem); font-weight: 500; letter-spacing: -0.055em; }
+    h2 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 500; letter-spacing: -0.035em; }
+    h3 { font-size: 1.12rem; line-height: 1.4; }
+    a { color: #1d5a43; text-underline-offset: 0.22em; }
+    a:focus-visible { outline: 3px solid #238359; outline-offset: 4px; border-radius: 2px; }
+    code, kbd { font: 0.9em ui-monospace, Consolas, monospace; white-space: nowrap; }
+    .wrap { width: min(72rem, calc(100% - 2.5rem)); margin-inline: auto; }
+
+    .masthead {
+      padding-block: clamp(2.5rem, 8vw, 6rem);
+      background: var(--night);
+      color: #fafbf5;
+      border-bottom: 5px solid var(--mint);
+    }
+    .masthead p { margin-top: 0.8rem; color: #d2e1d9; }
+    .masthead .project { margin: 0 0 0.55rem; color: var(--mint); font-weight: 650; }
+    .index { position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--line); }
+    .index ul { display: flex; flex-wrap: wrap; gap: 0.15rem 1.5rem; margin-block: 0; padding: 0.65rem 0; list-style: none; }
+    .index a { display: inline-block; padding-block: 0.2rem; font-size: 0.92rem; font-weight: 650; }
+    main { padding-block: 1.6rem 3rem; }
+    .prep { padding: 1rem 1.25rem; background: var(--note); border-left: 4px solid #45856c; }
+    .prep h2 { font: inherit; font-weight: 700; }
+    .prep p { margin-top: 0.25rem; }
+    .section { padding-block: 2.3rem; border-bottom: 1px solid var(--line); }
+    .section > h2 { margin-bottom: 1rem; }
+    .rows { display: grid; gap: 0.9rem; }
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    .speech, .demo { padding: 1.1rem 1.35rem; }
+    .speech p { margin-top: 0.45rem; }
+    .demo { background: var(--note); border-inline-start: 1px solid var(--line); }
+    .demo p { margin-top: 0.25rem; color: var(--muted); }
+    .demo .label { margin-top: 0; color: var(--ink); font-weight: 700; }
+    .opening, .closing { max-width: 69ch; font-size: 1.07rem; }
+    .reference { margin-top: 1rem; font-size: 0.92rem; color: var(--muted); }
+    footer { padding: 0 0 2rem; font-size: 0.92rem; }
+
+    @media (max-width: 680px) {
+      html { scroll-padding-top: 0.8rem; }
+      .index { position: static; }
+      .row { grid-template-columns: 1fr; }
+      .demo { border-inline-start: 0; border-top: 1px solid var(--line); }
+    }
+
+    @media print {
+      :root { background: white; color: black; font-size: 11pt; }
+      .wrap { width: auto; }
+      body, .masthead, .prep, .demo, .row { background: white; color: black; }
+      .masthead { padding-block: 0 1rem; border-color: #bbb; }
+      .masthead .project, .masthead p, .demo p { color: black; }
+      .index, footer { display: none; }
+      h1 { font-size: 29pt; }
+      h2 { font-size: 19pt; break-after: avoid; }
+      h3 { break-after: avoid; }
+      .section { padding-block: 0.8rem; }
+      .row { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead" id="inicio">
+    <div class="wrap">
+      <p class="project">Vitrina 3D de sillas Ergonómica y Gamer</p>
+      <h1>Guion de sustentación</h1>
+      <p>Sprints 3 y 4 · Temas nuevos · 6–7 minutos con demostración</p>
+    </div>
+  </header>
+
+  <nav class="index" aria-label="Secciones del guion">
+    <ul class="wrap">
+      <li><a href="#apertura">Apertura</a></li>
+      <li><a href="#sprint-3">Sprint 3</a></li>
+      <li><a href="#sprint-4">Sprint 4</a></li>
+      <li><a href="#temas-nuevos">Temas nuevos</a></li>
+      <li><a href="#cierre">Cierre</a></li>
+    </ul>
+  </nav>
+
+  <main class="wrap">
+    <aside class="prep" aria-labelledby="preparacion">
+      <h2 id="preparacion">Antes de presentar</h2>
+      <p>Abre la vitrina con <code>npm run dev</code> y añade <code>?perf=1</code> a la URL local. Empieza en <strong>Vista Normal</strong> con el acabado <strong>Original</strong>. Ten una ventana de incógnito y audífonos a mano.</p>
+    </aside>
+
+    <section class="section" id="apertura">
+      <h2>Apertura</h2>
+      <p class="opening">«Mi proyecto es una vitrina 3D para explorar y personalizar dos sillas, la Ergonómica y la Gamer. Voy a mostrar cómo se inspeccionan sus piezas, cómo se comparte una configuración y qué técnicas de gráficos, física y sonido apliqué en el visor».</p>
+    </section>
+
+    <section class="section" id="sprint-3">
+      <h2>Sprint 3 · Inspección de la silla</h2>
+      <div class="rows">
+        <article class="row">
+          <div class="speech">
+            <h3>Puntos interactivos y vista explosionada</h3>
+            <p>«Agregué puntos azules para que el visitante pueda consultar una parte de la silla. Por ejemplo, en el respaldo puede leer que el soporte lumbar se ajusta en cinco alturas. En la vista explosionada separé las piezas del modelo, como el asiento, el respaldo y las ruedas. Al elegir una pieza, aparece una etiqueta HTML anclada al modelo. Así la descripción acompaña a la pieza mientras giro la silla».</p>
+          </div>
+          <aside class="demo" aria-label="Demostración de la inspección">
+            <p class="label">En pantalla</p>
+            <p>Abre el punto azul del soporte lumbar. Pulsa <strong>Vista Explosionada</strong>, selecciona una pieza y gira la silla para mostrar que la etiqueta sigue al modelo.</p>
+          </aside>
+        </article>
+        <article class="row">
+          <div class="speech">
+            <h3>Especificaciones y alto contraste</h3>
+            <p>«Añadí una ficha con las dimensiones, la carga máxima, los materiales y la garantía. El dato del material de la estructura se actualiza al escoger metal, madera o plástico. También agregué un modo de alto contraste para facilitar la lectura de los controles y las etiquetas».</p>
+          </div>
+          <aside class="demo" aria-label="Demostración de las especificaciones y el contraste">
+            <p class="label">En pantalla</p>
+            <p>Vuelve a <strong>Vista Normal</strong>, elige <strong>Madera</strong> y abre <strong>Especificaciones</strong>. Cierra la ficha, activa <strong>Alto Contraste</strong> y vuelve al tema normal tras mostrar el cambio.</p>
+          </aside>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="sprint-4">
+      <h2>Sprint 4 · Compartir, texto 3D y rendimiento</h2>
+      <div class="rows">
+        <article class="row">
+          <div class="speech">
+            <h3>Enlace de configuración</h3>
+            <p>«Implementé la historia de compartir mi silla personalizada. Al pulsar Compartir, la app copia un enlace con el modelo, el color y el material elegidos. Al abrirlo en otro navegador se restaura la misma selección, aunque ahí hubiera preferencias distintas. Si el navegador bloquea el portapapeles, la app muestra el enlace para copiarlo manualmente. En la versión actual el enlace también guarda el acabado, como Tejido GLSL».</p>
+          </div>
+          <aside class="demo" aria-label="Demostración del enlace">
+            <p class="label">En pantalla</p>
+            <p>Elige la <strong>Silla Gamer</strong>, tapizado <strong>Azul</strong> y estructura de <strong>Madera</strong>. Navega hasta <strong>Compartir</strong> con <kbd>Tab</kbd> y pulsa <kbd>Enter</kbd>. Pega el enlace en incógnito y comprueba la selección.</p>
+          </aside>
+        </article>
+        <article class="row">
+          <div class="speech">
+            <h3>Título con geometría 3D</h3>
+            <p>«Construí el título de cada silla con <code>TextGeometry</code> de Three.js. Las letras tienen profundidad y se renderizan como geometría. También dejé un encabezado HTML para que los lectores de pantalla puedan leer el título».</p>
+          </div>
+          <aside class="demo" aria-label="Demostración del título en 3D">
+            <p class="label">En pantalla</p>
+            <p>Cambia entre las dos sillas en <strong>Vista Normal</strong>. Señala la cara frontal y el borde azul con volumen de las letras.</p>
+          </aside>
+        </article>
+        <article class="row">
+          <div class="speech">
+            <h3>Medición de FPS y optimización</h3>
+            <p>«Usé <code>r3f-perf</code> para medir los fotogramas por segundo. El indicador se queda fijo al girar la silla. En el uso habitual el visor dibuja cuando hay cambios, limita la densidad de píxeles y usa una sombra de contacto de resolución reducida. En las pruebas locales del sprint, ambas sillas superaron los 30 FPS en vista normal y explosionada».</p>
+          </div>
+          <aside class="demo" aria-label="Demostración del medidor de FPS">
+            <p class="label">En pantalla</p>
+            <p>Regresa a la pestaña con <code>?perf=1</code> y deja el acabado <strong>Original</strong>. Gira la silla y señala el contador fijo.</p>
+          </aside>
+        </article>
+      </div>
+      <p class="reference">Playwright verifica que el enlace restaure la selección en otra sesión y que la copia manual funcione cuando se bloquea el portapapeles. <a href="sprint-4.md">Criterio de aceptación, mediciones y reflexión del Sprint 4</a>.</p>
+    </section>
+
+    <section class="section" id="temas-nuevos">
+      <h2>Temas nuevos · Shaders, física y audio</h2>
+      <div class="rows">
+        <article class="row">
+          <div class="speech">
+            <h3>Shader propio con GLSL</h3>
+            <p>«En Tejido GLSL escribí un shader que dibuja hilos entrecruzados en el tapizado. El color que elige el visitante se envía al shader, por eso puedo cambiar el color y conservar la trama».</p>
+          </div>
+          <aside class="demo" aria-label="Demostración del shader GLSL">
+            <p class="label">En pantalla</p>
+            <p>Abre <strong>Material</strong>, selecciona <strong>Tejido GLSL</strong> y cambia el color del tapizado.</p>
+          </aside>
+        </article>
+        <article class="row">
+          <div class="speech">
+            <h3>TSL y WebGPU</h3>
+            <p>«Con Tejido TSL construí el patrón con nodos de Three.js. Los nodos también varían la rugosidad de los hilos y eso cambia cómo reflejan la luz. En Material muestro el motor que usa el visor. Si el panel dice WebGPU, la silla se está dibujando con WebGPU. La otra opción es WebGL 2, donde el tejido también funciona».</p>
+          </div>
+          <aside class="demo" aria-label="Demostración de TSL y del motor activo">
+            <p class="label">En pantalla</p>
+            <p>Elige <strong>Tejido TSL</strong>, señala <strong>Motor activo</strong> y gira la silla para mostrar el acabado.</p>
+          </aside>
+        </article>
+        <article class="row" id="uv-topologia-baking">
+          <div class="speech">
+            <h3>UV Wrapping, topología y baking</h3>
+            <p>«El mapeo UV relaciona la superficie del modelo 3D con coordenadas en un plano. Los shaders GLSL y TSL leen las UV que ya trae el tapizado para saber dónde dibujar el patrón. Así la trama sigue la superficie de la silla cuando la giro».</p>
+            <p>«La topología es cómo se organizan y conectan las caras de una malla. El <em>baking</em> permite guardar detalles en una textura. Por ejemplo, se puede hornear el relieve de las ranuras de una rueda en un mapa de normales para conservar su apariencia en una malla ligera. Los GLB que importé traen sus mallas y mapas de normales. Preparar la topología y hacer el horneado son pasos que se pueden mostrar directamente en Blender».</p>
+          </div>
+          <aside class="demo" aria-label="Demostración del mapeo UV del tapizado">
+            <p class="label">En pantalla</p>
+            <p>Con <strong>Tejido TSL</strong> activo, acércate al respaldo y gira la silla. Señala cómo los hilos siguen la forma del tapizado.</p>
+          </aside>
+        </article>
+        <article class="row">
+          <div class="speech">
+            <h3>MatCap cromado</h3>
+            <p>«Apliqué un MatCap a la base en forma de estrella. Es una textura con luces y reflejos precalculados que da apariencia de cromo pulido. Al girar la silla, los brillos sobre la base cambian según cómo se ve la superficie desde la cámara».</p>
+          </div>
+          <aside class="demo" aria-label="Comparación de MatCap y metal PBR">
+            <p class="label">En pantalla</p>
+            <p>Selecciona <strong>Metal</strong> y <strong>Original</strong>. Mira la base y cambia a <strong>MatCap cromado</strong> para comparar los reflejos.</p>
+          </aside>
+        </article>
+        <article class="row">
+          <div class="speech">
+            <h3>Física de resortes</h3>
+            <p>«Ahora la separación tiene una simulación física. Cada pieza recibe un impulso y un resorte amortiguado la guía por su recorrido. La masa relativa se estima por el tamaño de la pieza. Si regreso a Vista Normal a mitad del movimiento, cambia el destino del resorte y la pieza conserva su velocidad hasta que la fuerza la lleva de vuelta al encaje».</p>
+          </div>
+          <aside class="demo" aria-label="Demostración de la física de resortes">
+            <p class="label">En pantalla</p>
+            <p>Pulsa <strong>Vista Explosionada</strong>, observa el rebote corto y vuelve a <strong>Vista Normal</strong> mientras las piezas se están moviendo.</p>
+          </aside>
+        </article>
+        <article class="row">
+          <div class="speech">
+            <h3>Multimedia 3D con audio posicional</h3>
+            <p>«La apertura activa un estallido breve en el reposabrazos derecho. La cámara actúa como oyente. Al cambiar de ángulo, cambia la dirección desde la que se escucha el estallido. Así el sonido está ubicado en la escena 3D».</p>
+          </div>
+          <aside class="demo" aria-label="Demostración del audio posicional">
+            <p class="label">En pantalla</p>
+            <p>Con audífonos, abre la vista explosionada desde un lado. Reconstruye la silla, gira hasta el lado opuesto y ábrela otra vez para comparar lo que se escucha.</p>
+          </aside>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="cierre">
+      <h2>Cierre</h2>
+      <p class="closing">«Con esto termino la demostración. Si quieren revisar alguna parte, puedo mostrar en el código cómo conecté los controles de la interfaz con el modelo y la escena 3D».</p>
+    </section>
+  </main>
+
+  <footer class="wrap"><a href="#inicio">Volver al inicio</a></footer>
+</body>
+</html>
